@@ -78,6 +78,72 @@ public sealed class SerilogIntegrationTests
         Assert.Contains("direct-store", entry.Message);
     }
 
+    [Fact]
+    public void Sink_PreservesExactLevelAndStructuredProperties()
+    {
+        LogEntryStore store = new(new ConsoleSettings());
+        using Logger logger = new LoggerConfiguration()
+            .MinimumLevel.Verbose()
+            .Enrich.WithProperty("SourceContext", "Server.Orders")
+            .Enrich.WithProperty("TraceId", "qa-trace")
+            .WriteTo.ConsoleKit(store)
+            .CreateLogger();
+
+        logger.Debug("Order {OrderId} loaded", 69);
+        logger.Fatal("Fatal event");
+
+        var entries = store.Snapshot();
+        Assert.Equal(2, entries.Count);
+        Assert.Equal(LogEntryLevel.Debug, entries[0].Level);
+        Assert.Equal(LogEntryLevel.Fatal, entries[1].Level);
+        Assert.Equal("Server.Orders", entries[0].Category);
+        Assert.Equal("qa-trace", entries[0].Properties!["TraceId"]);
+        Assert.Equal("69", entries[0].Properties!["OrderId"]);
+        Assert.Equal(Environment.ProcessId, entries[0].ProcessId);
+    }
+
+    [Fact]
+    public void DefaultBackendLogging_WritesStructuredEventsToJournal()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "consolekit-backend-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using (LogHub hub = global::VladislavTsurikov.ConsoleKit.Files.LogSessionWriter.CreateHub(
+                new global::VladislavTsurikov.ConsoleKit.Files.LogFileOptions
+                {
+                    ProductName = "QA",
+                    AppName = "Backend",
+                    Directory = directory,
+                    FinalizeOnProcessExit = false,
+                }))
+            {
+                using Logger logger = new LoggerConfiguration()
+                    .WithConsoleKitDefaults(hub, "QA", "Production")
+                    .CreateLogger();
+
+                logger.Debug("Hidden debug");
+                logger.ForContext("TraceId", "qa-trace").Error("Order {OrderId} failed", 69);
+                LogEntry entry = Assert.Single(hub.Store.Snapshot());
+                Assert.Equal("qa-trace", entry.Properties!["TraceId"]);
+                Assert.Equal("Production", entry.Properties!["Environment"]);
+            }
+
+            var events = Directory.GetFiles(directory, "*.jsonl")
+                .SelectMany(File.ReadLines)
+                .Select(line => global::VladislavTsurikov.ConsoleKit.Files.LogJsonFormat.TryReadEntry(line, out var entry) ? entry : null)
+                .OfType<LogEntry>()
+                .ToList();
+            LogEntry saved = Assert.Single(events);
+            Assert.Equal(LogEntryLevel.Error, saved.Level);
+            Assert.Equal("69", saved.Properties!["OrderId"]);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static InvalidOperationException CreateExceptionWithStackTrace()
     {
         try

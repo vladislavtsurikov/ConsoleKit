@@ -15,21 +15,43 @@ public sealed class SerilogLogSource : LogSource
     public void Publish(LogEvent logEvent)
     {
         ArgumentNullException.ThrowIfNull(logEvent);
-
         if (!_acceptEvents || !IsEnabled)
         {
             return;
         }
 
-        string message = logEvent.RenderMessage();
-        string detail = CreateDetail(logEvent);
+        LogLevels.TryParse(logEvent.Level.ToString(), out LogEntryLevel level);
+        Dictionary<string, string> properties = new(StringComparer.Ordinal);
+        foreach (KeyValuePair<string, LogEventPropertyValue> property in logEvent.Properties)
+        {
+            properties[property.Key] = property.Value is ScalarValue { Value: string value }
+                ? value
+                : property.Value.ToString();
+        }
+
+        if (logEvent.TraceId is { } traceId)
+        {
+            properties.TryAdd("ActivityTraceId", traceId.ToString());
+            properties.TryAdd("TraceId", traceId.ToString());
+        }
+        if (logEvent.SpanId is { } spanId)
+        {
+            properties.TryAdd("SpanId", spanId.ToString());
+        }
+
         LogEntry entry = new(
             NextEntryId(),
             logEvent.Timestamp,
-            SerilogSeverityMapper.Map(logEvent.Level),
+            LogLevels.ToSeverity(level),
             Id,
-            message,
-            detail);
+            logEvent.RenderMessage(),
+            CreateDetail(logEvent))
+        {
+            Level = level,
+            ProcessId = Environment.ProcessId,
+            Category = properties.GetValueOrDefault("SourceContext"),
+            Properties = properties,
+        };
         Write(entry);
     }
 

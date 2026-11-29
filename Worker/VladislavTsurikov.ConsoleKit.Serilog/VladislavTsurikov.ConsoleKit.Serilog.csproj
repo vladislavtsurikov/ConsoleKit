@@ -6,8 +6,10 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Extensions.Logging" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\VladislavTsurikov.ConsoleKit.Core\VladislavTsurikov.ConsoleKit.Core.csproj" />
+    <ProjectReference Include="..\VladislavTsurikov.ConsoleKit.Files\VladislavTsurikov.ConsoleKit.Files.csproj" />
   </ItemGroup>
 </Project>

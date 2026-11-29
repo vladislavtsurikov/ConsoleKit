@@ -82,6 +82,22 @@ public sealed class LogSessionWriter : ILogSink
 
     public LogSessionHeader Header => _header;
 
+    /// <summary>Creates a journal hub with the standard persistent file sink. Dispose the hub to finalize the session.</summary>
+    public static LogHub CreateHub(LogFileOptions? options = null, ConsoleSettings? settings = null)
+    {
+        LogHub hub = new(settings);
+        try
+        {
+            hub.AddSink(new LogSessionWriter(options));
+            return hub;
+        }
+        catch
+        {
+            hub.Dispose();
+            throw;
+        }
+    }
+
     public void Emit(LogEntry entry)
     {
         if (entry.IsMirrored || entry.Level < _options.MinimumLevel || Volatile.Read(ref _finalized) != 0)
@@ -238,7 +254,7 @@ public sealed class LogSessionWriter : ILogSink
             LogEntry written = _options.Redactor?.Invoke(entry) ?? entry;
             string line = LogJsonFormat.WriteEntry(written);
             long size = Encoding.UTF8.GetByteCount(line) + 1;
-            if (_bytesInPart + size > (long)_options.MaxFileSizeMb * 1024 * 1024 && _lineInPart > 1)
+            if (_lineInPart > 1 && (_bytesInPart + size > (long)_options.MaxFileSizeMb * 1024 * 1024 || _partUtcDate != DateOnly.FromDateTime(DateTime.UtcNow)))
             {
                 _writer.Flush();
                 _writer.Dispose();
@@ -257,6 +273,8 @@ public sealed class LogSessionWriter : ILogSink
         }
     }
 
+    private DateOnly _partUtcDate;
+
     private StreamWriter OpenPart(int part)
     {
         string fileName = LogSessionNames.PartFileName(_currentBaseName, part);
@@ -269,6 +287,7 @@ public sealed class LogSessionWriter : ILogSink
         writer.Flush();
         _bytesInPart = Encoding.UTF8.GetByteCount(header) + 1;
         _lineInPart = 1;
+        _partUtcDate = DateOnly.FromDateTime(DateTime.UtcNow);
         return writer;
     }
 }

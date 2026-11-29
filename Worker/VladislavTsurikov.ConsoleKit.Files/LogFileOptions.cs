@@ -21,13 +21,13 @@ public sealed class LogFileOptions
     public int MaxSessions { get; init; } = 30;
 
     /// <summary>A session file larger than this is continued in a new part file.</summary>
-    public int MaxFileSizeMb { get; init; } = 20;
+    public int MaxFileSizeMb { get; init; } = 50;
 
     /// <summary>The whole folder is kept under this size by deleting the oldest sessions.</summary>
     public int MaxTotalSizeMb { get; init; } = 300;
 
     /// <summary>Finished sessions older than this are deleted.</summary>
-    public int MaxAgeDays { get; init; } = 14;
+    public int MaxAgeDays { get; init; } = 30;
 
     /// <summary>Entries below this level stay in memory only.</summary>
     public LogEntryLevel MinimumLevel { get; init; } = LogEntryLevel.Debug;
