@@ -351,6 +351,11 @@ public static class LogSessionCatalog
         {
             return false;
         }
+        catch (System.ComponentModel.Win32Exception exception) when (exception.NativeErrorCode == 5)
+        {
+            // Access denied does not establish that the process has exited.
+            return true;
+        }
     }
 
     private sealed record SessionFiles(string BaseName, DateTime Started, DateTime LastWrite, string[] Files, long Size);
