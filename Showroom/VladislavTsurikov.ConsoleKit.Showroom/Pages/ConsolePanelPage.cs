@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using VladislavTsurikov.Abberia.Showroom.Engine;
 using VladislavTsurikov.ConsoleKit.Abberia;
 
@@ -17,9 +17,9 @@ public sealed class ConsolePanelPage : ShowroomPage
 
     public override Control CreateSandbox() => CreatePreview();
 
-    public override IReadOnlyList<ShowroomExample> Examples =>
+    public override IReadOnlyList<VladislavTsurikov.Abberia.VisualTesting.VisualTestCase> VisualTests =>
     [
-        new ShowroomExample("Interactive console", "consolekit-panel-sample",
+        new VladislavTsurikov.Abberia.VisualTesting.VisualTestCase("Interactive console", "consolekit-panel-sample",
             "Filter, select and inspect sample messages without a running Worker.", CreatePreview),
     ];
 

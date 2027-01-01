@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using VladislavTsurikov.Abberia.Showroom.Engine;
 using VladislavTsurikov.ConsoleKit.Abberia;
 
@@ -17,9 +17,9 @@ public sealed class ConsoleToolbarPage : ShowroomPage
 
     public override Control CreateSandbox() => CreatePreview();
 
-    public override IReadOnlyList<ShowroomExample> Examples =>
+    public override IReadOnlyList<VladislavTsurikov.Abberia.VisualTesting.VisualTestCase> VisualTests =>
     [
-        new ShowroomExample("With sample logs", "consolekit-toolbar-sample",
+        new VladislavTsurikov.Abberia.VisualTesting.VisualTestCase("With sample logs", "consolekit-toolbar-sample",
             "Try the search field, severity toggles and collapse action.", CreatePreview),
     ];
 

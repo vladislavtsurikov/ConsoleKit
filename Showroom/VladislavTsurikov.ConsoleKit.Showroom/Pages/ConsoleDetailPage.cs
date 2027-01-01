@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using VladislavTsurikov.Abberia.Showroom.Engine;
 using VladislavTsurikov.ConsoleKit.Abberia;
 
@@ -17,9 +17,9 @@ public sealed class ConsoleDetailPage : ShowroomPage
 
     public override Control CreateSandbox() => CreatePreview();
 
-    public override IReadOnlyList<ShowroomExample> Examples =>
+    public override IReadOnlyList<VladislavTsurikov.Abberia.VisualTesting.VisualTestCase> VisualTests =>
     [
-        new ShowroomExample("Selected log entry", "consolekit-detail-sample",
+        new VladislavTsurikov.Abberia.VisualTesting.VisualTestCase("Selected log entry", "consolekit-detail-sample",
             "Displays the detail text for a selected message.", CreatePreview),
     ];
 

@@ -1,6 +1,6 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
@@ -10,8 +10,9 @@
     <PackageReference Include="Avalonia" />
     <ProjectReference Include="..\..\Worker\VladislavTsurikov.ConsoleKit.Core\VladislavTsurikov.ConsoleKit.Core.csproj" />
     <ProjectReference Include="..\VladislavTsurikov.ConsoleKit.Avalonia\VladislavTsurikov.ConsoleKit.Avalonia.csproj" />
-    <ProjectReference Include="$(AbberiaUIRoot)\projects\VladislavTsurikov.Abberia.Core\VladislavTsurikov.Abberia.Core.csproj" />
-    <ProjectReference Include="$(AbberiaUIRoot)\projects\VladislavTsurikov.Abberia.Controls\VladislavTsurikov.Abberia.Controls.csproj" />
-    <ProjectReference Include="$(AbberiaUIRoot)\projects\VladislavTsurikov.Abberia.Search\VladislavTsurikov.Abberia.Search.csproj" />
+    <ProjectReference Include="$(AbberiaUIRoot)\projects/Core/avalonia/VladislavTsurikov.Abberia.Core.csproj" />
+    <ProjectReference Include="$(AbberiaUIRoot)\projects/Controls/avalonia/VladislavTsurikov.Abberia.Controls.csproj" />
+    <ProjectReference Include="$(AbberiaUIRoot)\projects/Search/avalonia/VladislavTsurikov.Abberia.Search.csproj" />
+    <ProjectReference Include="$(AbberiaUIRoot)/projects/Popup/avalonia/VladislavTsurikov.Abberia.Popup.csproj" />
   </ItemGroup>
 </Project>

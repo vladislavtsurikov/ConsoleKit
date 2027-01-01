@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using VladislavTsurikov.Abberia.Showroom.Engine;
 using VladislavTsurikov.ConsoleKit.Abberia;
 
@@ -17,9 +17,9 @@ public sealed class ConsoleEntriesPage : ShowroomPage
 
     public override Control CreateSandbox() => CreatePreview();
 
-    public override IReadOnlyList<ShowroomExample> Examples =>
+    public override IReadOnlyList<VladislavTsurikov.Abberia.VisualTesting.VisualTestCase> VisualTests =>
     [
-        new ShowroomExample("Info, warning and error", "consolekit-entries-sample",
+        new VladislavTsurikov.Abberia.VisualTesting.VisualTestCase("Info, warning and error", "consolekit-entries-sample",
             "Select a message to inspect its detail in the full console.", CreatePreview),
     ];
 

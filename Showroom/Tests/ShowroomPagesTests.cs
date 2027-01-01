@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using VladislavTsurikov.Abberia.Showroom.Engine;
 using VladislavTsurikov.ConsoleKit.Abberia;
@@ -37,10 +37,10 @@ public sealed class ShowroomPagesTests
             Control sandbox = page.CreateSandbox();
             Assert.IsAssignableFrom(page.TargetType, sandbox);
 
-            foreach (ShowroomExample example in page.Examples)
+            foreach (VladislavTsurikov.Abberia.VisualTesting.VisualTestCase example in page.VisualTests)
             {
-                Assert.NotNull(example.CreatePreview);
-                Assert.IsAssignableFrom(page.TargetType, example.CreatePreview!());
+                Assert.NotNull(example.CreateControl);
+                Assert.IsAssignableFrom(page.TargetType, example.CreateControl!());
             }
         }
     }

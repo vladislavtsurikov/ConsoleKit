@@ -1,7 +1,7 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
@@ -16,6 +16,6 @@
     <ProjectReference Include="..\..\DesktopUI\VladislavTsurikov.ConsoleKit.Abberia\VladislavTsurikov.ConsoleKit.Abberia.csproj" />
     <ProjectReference Include="$(AbberiaUIRoot)\showroom\VladislavTsurikov.Abberia.Showroom.Engine\VladislavTsurikov.Abberia.Showroom.Engine.csproj" />
     <ProjectReference Include="$(AbberiaUIRoot)\showroom\VladislavTsurikov.Abberia.Showroom.Catalog\VladislavTsurikov.Abberia.Showroom.Catalog.csproj" />
-    <ProjectReference Include="$(AbberiaUIRoot)\projects\VladislavTsurikov.Abberia.DefaultSkin\VladislavTsurikov.Abberia.DefaultSkin.csproj" />
+    <ProjectReference Include="$(AbberiaUIRoot)\projects/DefaultSkin/avalonia/VladislavTsurikov.Abberia.DefaultSkin.csproj" />
   </ItemGroup>
 </Project>
