@@ -1,9 +1,10 @@
-﻿using VladislavTsurikov.ConsoleKit.Core;
+using System.ComponentModel;
+using VladislavTsurikov.ConsoleKit.Core;
 using VladislavTsurikov.ConsoleKit.Core.Collapsing;
 
 namespace VladislavTsurikov.ConsoleKit.Avalonia.ViewModels;
 
-public sealed class LogEntryItemViewModel
+public sealed class LogEntryItemViewModel : INotifyPropertyChanged
 {
     public LogEntryItemViewModel(CollapsedLogEntry collapsedEntry)
     {
@@ -14,15 +15,34 @@ public sealed class LogEntryItemViewModel
 
     public LogEntry Entry { get; }
 
-    public int RepeatCount { get; }
+    public int RepeatCount { get; private set; }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal void UpdateRepeatCount(int repeatCount)
+    {
+        if (RepeatCount == repeatCount)
+        {
+            return;
+        }
+
+        bool hadRepeats = HasRepeats;
+        RepeatCount = repeatCount;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(RepeatCount)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(RepeatText)));
+        if (hadRepeats != HasRepeats)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasRepeats)));
+        }
+    }
 
     public string TimestampText => Entry.Timestamp.ToLocalTime().ToString("HH:mm:ss.fff");
 
     public string SourceId => Entry.SourceId;
 
-    public string Message => Entry.Message;
+    public string Message => LogDisplay.Redact(Entry.Message);
 
-    public string Detail => Entry.Detail;
+    public string Detail => LogDisplay.Redact(Entry.Detail);
 
     public string RepeatText => RepeatCount > 1 ? $"×{RepeatCount}" : string.Empty;
 

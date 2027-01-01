@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:VladislavTsurikov.ConsoleKit.Avalonia.ViewModels"
              xmlns:abberia="using:VladislavTsurikov.Abberia.Core.Controls"
@@ -8,55 +8,72 @@
              xmlns:icons="using:VladislavTsurikov.Abberia.Core.Icons"
              x:Class="VladislavTsurikov.ConsoleKit.Abberia.ConsoleToolbarView"
              x:DataType="vm:ConsoleViewModel">
-  <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-    <layout:Toolbar Spacing="4">
-      <abberia:IconButton Content="Clear"
-                           Icon="{x:Static icons:UiIcons.Delete}"
-                           Command="{Binding ClearCommand}"
-                           axes:Ui.Appearance="Flat" />
-      <components:ToggleButton Content="Collapse"
-                               IsChecked="{Binding IsCollapseEnabled, Mode=TwoWay}"
-                               axes:Ui.Appearance="Flat" />
-      <Border Width="4" />
-      <abberia:SearchBox Width="220" Watermark="Search logs" Text="{Binding SearchText, Mode=TwoWay}" />
-      <components:DropdownButton Content="Sources" axes:Ui.Appearance="Flat">
-        <components:DropdownButton.DropdownContent>
-          <ScrollViewer MaxHeight="280" MinWidth="220">
-            <ItemsControl ItemsSource="{Binding Sources}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:LogSourceToggleViewModel">
-                  <CheckBox Margin="4" Content="{Binding DisplayName}"
-                            IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </ScrollViewer>
-        </components:DropdownButton.DropdownContent>
-      </components:DropdownButton>
-      <abberia:IconButton Content="Copy"
-                           Icon="{x:Static icons:UiIcons.Copy}"
-                           Command="{Binding CopyCommand}"
-                           axes:Ui.Appearance="Flat" />
-      <abberia:IconButton Content="Logs folder"
-                           Icon="{x:Static icons:UiIcons.FolderOpen}"
-                           Command="{Binding OpenLogFolderCommand}"
-                           IsVisible="{Binding HasLogFiles}"
-                           ToolTip.Tip="Open the folder with this session's log files"
-                           axes:Ui.Appearance="Flat" />
-      <abberia:IconButton Content="Copy log path"
-                           Mode="IconOnly"
-                           Icon="{x:Static icons:UiIcons.Code}"
-                           Command="{Binding CopyLogPathCommand}"
-                           IsVisible="{Binding HasLogFiles}"
-                           ToolTip.Tip="Copy the path of the current log file, e.g. to give it to an LLM"
-                           axes:Ui.Appearance="Flat" />
-      <Border Width="4" />
-      <components:CountToggleButton Severity="Ok" Count="{Binding InfoCount}"
-                                    IsChecked="{Binding IsInfoEnabled, Mode=TwoWay}" />
-      <components:CountToggleButton Severity="Warning" Count="{Binding WarningCount}"
-                                    IsChecked="{Binding IsWarningEnabled, Mode=TwoWay}" />
-      <components:CountToggleButton Severity="Error" Count="{Binding ErrorCount}"
-                                    IsChecked="{Binding IsErrorEnabled, Mode=TwoWay}" />
-    </layout:Toolbar>
-  </ScrollViewer>
+  <layout:Toolbar Spacing="4">
+    <layout:Toolbar.ItemsPanel>
+      <ItemsPanelTemplate>
+        <WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4" />
+      </ItemsPanelTemplate>
+    </layout:Toolbar.ItemsPanel>
+    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+        <abberia:IconButton Content="Clear"
+                             Icon="{x:Static icons:UiIcons.Delete}"
+                             Command="{Binding ClearCommand}"
+                             axes:Ui.Appearance="Flat" />
+        <components:ToggleButton Content="Collapse"
+                                 IsChecked="{Binding IsCollapseEnabled, Mode=TwoWay}"
+                                 axes:Ui.Appearance="Flat" />
+    </StackPanel>
+      <abberia:SearchBox x:Name="LogSearch" Width="220" VerticalAlignment="Center" Watermark="Search logs" Text="{Binding SearchText, Mode=TwoWay}" />
+    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+        <components:DropdownButton Content="Sources" axes:Ui.Appearance="Flat">
+          <components:DropdownButton.DropdownContent>
+            <ScrollViewer MaxHeight="280" MinWidth="220">
+              <ItemsControl ItemsSource="{Binding Sources}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:LogSourceToggleViewModel">
+                    <CheckBox Margin="4" Content="{Binding DisplayName}"
+                              IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </components:DropdownButton.DropdownContent>
+        </components:DropdownButton>
+        <abberia:IconButton Content="All sources" Command="{Binding ClearSourceFocusCommand}"
+                             IsVisible="{Binding HasFocusedSource}"
+                             Icon="{x:Static icons:UiIcons.Close}" ToolTip.Tip="{Binding FocusedSourceId}"
+                             axes:Ui.Appearance="Flat" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+        <abberia:IconButton x:Name="CopySelected" Content="Copy selected" ToolTip.Tip="Copy selected entries (Ctrl+C)"
+                             Icon="{x:Static icons:UiIcons.Copy}" axes:Ui.Appearance="Flat" />
+        <abberia:IconButton x:Name="CopyVisible" Content="Copy visible" ToolTip.Tip="Copy all visible entries"
+                             Icon="{x:Static icons:UiIcons.Copy}"
+                             IsEnabled="{Binding !!Entries.Count}"
+                             axes:Ui.Appearance="Flat" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" IsVisible="{Binding HasLogFiles}">
+        <abberia:IconButton x:Name="OpenLogFolder" Content="Logs folder" AutomationProperties.Name="Open logs folder"
+                             Icon="{x:Static icons:UiIcons.FolderOpen}"
+                             Command="{Binding OpenLogFolderCommand}"
+                             IsVisible="{Binding HasLogFiles}"
+                             ToolTip.Tip="Open the folder with this session's log files"
+                             axes:Ui.Appearance="Flat" />
+        <abberia:IconButton Content="Copy log path"
+                             Mode="IconOnly"
+                             Icon="{x:Static icons:UiIcons.Code}"
+                             x:Name="CopyPath" AutomationProperties.Name="Copy log path"
+                             IsVisible="{Binding HasLogFiles}"
+                             ToolTip.Tip="Copy log file or folder path"
+                             axes:Ui.Appearance="Flat" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+        <components:CountToggleButton Severity="Ok" Count="{Binding InfoCount}" AutomationProperties.Name="Information logs" ToolTip.Tip="Toggle information logs"
+                                      IsChecked="{Binding IsInfoEnabled, Mode=TwoWay}" />
+        <components:CountToggleButton Severity="Warning" Count="{Binding WarningCount}" AutomationProperties.Name="Warning logs" ToolTip.Tip="Toggle warning logs"
+                                      IsChecked="{Binding IsWarningEnabled, Mode=TwoWay}" />
+        <components:CountToggleButton Severity="Error" Count="{Binding ErrorCount}" AutomationProperties.Name="Error logs" ToolTip.Tip="Toggle error logs"
+                                      IsChecked="{Binding IsErrorEnabled, Mode=TwoWay}" />
+    </StackPanel>
+  </layout:Toolbar>
 </UserControl>
