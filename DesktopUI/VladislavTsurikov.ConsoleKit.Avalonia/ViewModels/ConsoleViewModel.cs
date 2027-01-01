@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -37,6 +37,7 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged, IDisposable
     private int _errorCount;
     private LogEntryItemViewModel? _selectedEntry;
     private bool _disposed;
+    private string? _focusedSourceId;
 
     public ConsoleViewModel(
         LogEntryStore store,
@@ -50,6 +51,7 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged, IDisposable
         Entries = new ObservableCollection<LogEntryItemViewModel>();
         Sources = new ObservableCollection<LogSourceToggleViewModel>();
         ClearCommand = new ConsoleCommand(Clear);
+        ClearSourceFocusCommand = new ConsoleCommand(() => FocusedSourceId = null);
         CopyCommand = new ConsoleCommand(CopyVisibleEntries);
         OpenLogFolderCommand = new ConsoleCommand(OpenLogFolder);
         CopyLogPathCommand = new ConsoleCommand(CopyLogPath);
@@ -75,11 +77,16 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged, IDisposable
 
     public event EventHandler<string>? CopyRequested;
 
+    /// <summary>Bracket an eviction-only reconciliation so an attached view can retain its pinned row.</summary>
+    public event EventHandler? CollapsedEntriesReconciling;
+    public event EventHandler? CollapsedEntriesReconciled;
+
     public ObservableCollection<LogEntryItemViewModel> Entries { get; }
 
     public ObservableCollection<LogSourceToggleViewModel> Sources { get; }
 
     public ICommand ClearCommand { get; }
+    public ICommand ClearSourceFocusCommand { get; }
 
     public ICommand CopyCommand { get; }
 
@@ -239,6 +246,31 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>The selected entry: its level, origin and properties, then its full detail.</summary>
     public string SelectedDetail => SelectedEntry is { } item ? FormatDetail(item.Entry) : string.Empty;
 
+    public string? FocusedSourceId
+    {
+        get => _focusedSourceId;
+        set
+        {
+            if (SetValue(ref _focusedSourceId, value))
+            {
+                OnPropertyChanged(nameof(HasFocusedSource));
+                RequestRebuild();
+            }
+        }
+    }
+
+    public bool HasFocusedSource => !string.IsNullOrEmpty(FocusedSourceId);
+
+    private bool Matches(LogEntry entry) => _filter.Matches(entry) &&
+        (!HasFocusedSource || string.Equals(entry.SourceId, FocusedSourceId, StringComparison.OrdinalIgnoreCase));
+
+    public string GetSelectedText(IEnumerable<LogEntryItemViewModel> selected)
+    {
+        HashSet<LogEntryItemViewModel> rows = selected.ToHashSet();
+        return string.Join(Environment.NewLine + Environment.NewLine,
+            Entries.Where(rows.Contains).Select(item => FormatDetail(item.Entry)));
+    }
+
     public string GetVisibleText()
     {
         return string.Join(
@@ -256,7 +288,7 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged, IDisposable
         bool collapsedRowEvicted = _isCollapseEnabled && Entries.Count > 0 && Entries[0].Entry.Id <= evictedThrough;
         if (_needsRebuild || collapsedRowEvicted)
         {
-            Rebuild();
+            Rebuild(reconcileCollapsedEviction: !_needsRebuild && collapsedRowEvicted);
             return;
         }
 
@@ -272,13 +304,13 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged, IDisposable
 
         while (_appended.TryDequeue(out LogEntry? entry))
         {
-            if (entry.Id <= _lastShownId)
+            if (entry.Id <= _lastShownId || entry.Id <= evictedThrough)
             {
                 continue;
             }
 
             _lastShownId = entry.Id;
-            if (!_filter.Matches(entry))
+            if (!Matches(entry))
             {
                 continue;
             }
@@ -286,13 +318,7 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged, IDisposable
             if (_isCollapseEnabled && Entries.Count > 0 && LogEntryCollapser.CanCollapse(Entries[^1].Entry, entry))
             {
                 LogEntryItemViewModel last = Entries[^1];
-                LogEntryItemViewModel merged = new(new CollapsedLogEntry(last.Entry, last.RepeatCount + 1));
-                bool wasSelected = ReferenceEquals(last, SelectedEntry);
-                Entries[^1] = merged;
-                if (wasSelected)
-                {
-                    SelectedEntry = merged;
-                }
+                last.UpdateRepeatCount(last.RepeatCount + 1);
 
                 continue;
             }
@@ -303,7 +329,7 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged, IDisposable
         PublishCounts();
     }
 
-    private void Rebuild()
+    private void Rebuild(bool reconcileCollapsedEviction = false)
     {
         _needsRebuild = false;
         Interlocked.Exchange(ref _evictedThroughId, 0);
@@ -342,11 +368,25 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged, IDisposable
         PublishCounts();
 
         IReadOnlyList<LogEntry> filteredEntries = snapshot
-            .Where(_filter.Matches)
+            .Where(Matches)
             .ToArray();
         IReadOnlyList<CollapsedLogEntry> visibleEntries = _isCollapseEnabled
             ? _collapser.Collapse(filteredEntries)
             : filteredEntries.Select(entry => new CollapsedLogEntry(entry, 1)).ToArray();
+
+        if (reconcileCollapsedEviction)
+        {
+            CollapsedEntriesReconciling?.Invoke(this, EventArgs.Empty);
+            try
+            {
+                ReconcileCollapsedEntries(visibleEntries);
+            }
+            finally
+            {
+                CollapsedEntriesReconciled?.Invoke(this, EventArgs.Empty);
+            }
+            return;
+        }
 
         long? selectedId = SelectedEntry?.Entry.Id;
         Entries.Clear();
@@ -358,6 +398,42 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged, IDisposable
         SelectedEntry = selectedId is null
             ? null
             : Entries.FirstOrDefault(item => item.Entry.Id == selectedId.Value);
+    }
+
+    // Eviction can change the first collapsed representative or its repeat count.
+    // The projected rows are ordered by the store's increasing ids. Preserve every
+    // surviving representative so the list can retain selections and its visual anchor.
+    private void ReconcileCollapsedEntries(IReadOnlyList<CollapsedLogEntry> visibleEntries)
+    {
+        int index = 0;
+        foreach (CollapsedLogEntry entry in visibleEntries)
+        {
+            while (index < Entries.Count && Entries[index].Entry.Id < entry.Entry.Id)
+            {
+                Entries.RemoveAt(index);
+            }
+
+            if (index < Entries.Count && Entries[index].Entry.Id == entry.Entry.Id)
+            {
+                Entries[index].UpdateRepeatCount(entry.RepeatCount);
+            }
+            else
+            {
+                Entries.Insert(index, new LogEntryItemViewModel(entry));
+            }
+
+            index++;
+        }
+
+        while (Entries.Count > index)
+        {
+            Entries.RemoveAt(index);
+        }
+
+        if (SelectedEntry is { } selected && !Entries.Contains(selected))
+        {
+            SelectedEntry = null;
+        }
     }
 
     private void PublishCounts()
@@ -506,7 +582,7 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged, IDisposable
 
         lines.Add(string.Empty);
         lines.Add(entry.Detail);
-        return string.Join(Environment.NewLine, lines);
+        return LogDisplay.Redact(string.Join(Environment.NewLine, lines));
     }
 
     private void OnSourcesChanged()
@@ -517,16 +593,26 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged, IDisposable
 
     private void RefreshSources()
     {
+        Dictionary<string, bool> current = Sources.ToDictionary(source => source.Id, source => source.IsEnabled, StringComparer.OrdinalIgnoreCase);
         UnsubscribeSources();
+        foreach (string id in current.Keys)
+        {
+            _filter.SetSourceEnabled(id, true);
+        }
         Sources.Clear();
 
         foreach (LogSource source in _sourceRegistry.Sources)
         {
-            LogSourceToggleViewModel sourceViewModel = new(source);
+            LogSourceToggleViewModel sourceViewModel = new(source)
+            {
+                IsEnabled = !current.TryGetValue(source.Id, out bool enabled) || enabled
+            };
             sourceViewModel.EnabledChanged += OnSourceEnabledChanged;
             Sources.Add(sourceViewModel);
-            _filter.SetSourceEnabled(source.Id, source.IsEnabled);
+            _filter.SetSourceEnabled(source.Id, sourceViewModel.IsEnabled);
         }
+
+        RequestRebuild();
     }
 
     private void UnsubscribeSources()

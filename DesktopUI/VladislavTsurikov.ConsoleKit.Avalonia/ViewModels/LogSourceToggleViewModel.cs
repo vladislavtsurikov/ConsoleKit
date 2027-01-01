@@ -12,7 +12,7 @@ public sealed class LogSourceToggleViewModel : INotifyPropertyChanged
     public LogSourceToggleViewModel(LogSource source)
     {
         _source = source ?? throw new ArgumentNullException(nameof(source));
-        _isEnabled = source.IsEnabled;
+        _isEnabled = true;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -34,14 +34,7 @@ public sealed class LogSourceToggleViewModel : INotifyPropertyChanged
             }
 
             _isEnabled = value;
-            if (value)
-            {
-                _source.Enable();
-            }
-            else
-            {
-                _source.Disable();
-            }
+            // A console checkbox filters the view only; never stops a producer.
 
             OnPropertyChanged();
             EnabledChanged?.Invoke(this);
